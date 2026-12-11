@@ -23,6 +23,20 @@ pub enum FileChange<'a> {
     Unchanged,
 }
 
+impl FileChange<'_> {
+    /// Every part of the file that a reviewer can mark for this change.
+    pub fn changed_parts(&self, path: &RepositoryPath) -> Vec<ChangedPart> {
+        match self {
+            Self::Unchanged => Vec::new(),
+            Self::NonText => vec![ChangedPart::WholeFile(path.clone())],
+            Self::Text { old, new } => TextDiff::compute(old, new)
+                .changed_lines(path)
+                .map(ChangedPart::Line)
+                .collect(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Position {
     /// The line is shown as this row.
@@ -471,6 +485,27 @@ mod tests {
             covered.iter().map(|(_, parts)| parts.len()).sum::<usize>(),
             expected_parts
         );
+    }
+
+    #[test]
+    fn changed_parts_lists_changed_lines_or_the_whole_file() {
+        // arrange
+        let text = FileChange::Text {
+            old: "a\nb\n",
+            new: "a\nB\n",
+        };
+        let expected_text = vec![line_part(Side::Old, 2), line_part(Side::New, 2)];
+        let expected_non_text = vec![ChangedPart::WholeFile(path())];
+
+        // act
+        let from_text = text.changed_parts(&path());
+        let from_non_text = FileChange::NonText.changed_parts(&path());
+        let from_unchanged = FileChange::Unchanged.changed_parts(&path());
+
+        // assert
+        assert_eq!(from_text, expected_text);
+        assert_eq!(from_non_text, expected_non_text);
+        assert!(from_unchanged.is_empty());
     }
 
     #[test]

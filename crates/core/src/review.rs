@@ -30,15 +30,20 @@ impl ReviewState {
         let EventKind::ReviewOpened { target } = &first.kind else {
             return Err(ReplayError::MissingOpening);
         };
-        let opened = Self {
+        let opened = Self::opened(id, target.clone(), first.at);
+        Ok(rest.iter().fold(opened, Self::apply))
+    }
+
+    /// A review without scopes or marks.
+    pub fn opened(id: ReviewId, target: Target, at: jiff::Timestamp) -> Self {
+        Self {
             id,
-            target: target.clone(),
+            target,
             scopes: Vec::new(),
             marks: HashMap::new(),
             latest_versions: HashMap::new(),
-            last_activity: first.at,
-        };
-        Ok(rest.iter().fold(opened, Self::apply))
+            last_activity: at,
+        }
     }
 
     pub fn apply(mut self, event: &Event) -> Self {

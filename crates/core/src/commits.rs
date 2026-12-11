@@ -1,5 +1,7 @@
+use std::collections::HashMap;
+
 use crate::event::VersionId;
-use crate::ids::CommitId;
+use crate::ids::{ChangeId, CommitId};
 
 /// How many of the changed parts of something are reviewed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -84,6 +86,35 @@ impl CommitList {
 
     pub fn summaries(&self) -> &[CommitSummary] {
         &self.0
+    }
+
+    /// Flags each commit by comparing its change with the commit that change
+    /// had when the session started.
+    pub fn with_freshness(self, session_start: &HashMap<ChangeId, CommitId>) -> Self {
+        Self(
+            self.0
+                .into_iter()
+                .map(|summary| {
+                    let freshness = match session_start.get(summary.version.change()) {
+                        None => Freshness::New,
+                        Some(commit) if commit == summary.commit() => Freshness::Unchanged,
+                        Some(_) => Freshness::Rewritten,
+                    };
+                    CommitSummary {
+                        freshness,
+                        ..summary
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    /// The change and commit of every listed commit.
+    pub fn commits_by_change(&self) -> HashMap<ChangeId, CommitId> {
+        self.0
+            .iter()
+            .map(|summary| (summary.version.change().clone(), summary.commit().clone()))
+            .collect()
     }
 
     pub fn summary(&self, commit: &CommitId) -> Option<&CommitSummary> {
@@ -439,6 +470,35 @@ mod tests {
 
         // assert
         assert_eq!(remapped, Some(expected));
+    }
+
+    #[test]
+    fn freshness_compares_each_change_with_the_session_start() {
+        // arrange
+        let start = linear_list().commits_by_change();
+        let later = CommitList::new(vec![
+            summary("new", &["b2"]),
+            CommitSummary {
+                version: VersionId::JjCommit {
+                    change: ChangeId::new("b-change".to_owned()),
+                    commit: commit("b2"),
+                },
+                ..summary("b2", &["a"])
+            },
+            summary("a", &["root"]),
+        ]);
+        let expected = vec![Freshness::New, Freshness::Rewritten, Freshness::Unchanged];
+
+        // act
+        let flagged = later.with_freshness(&start);
+
+        // assert
+        let freshness = flagged
+            .summaries()
+            .iter()
+            .map(|summary| summary.freshness)
+            .collect::<Vec<_>>();
+        assert_eq!(freshness, expected);
     }
 
     #[test]
