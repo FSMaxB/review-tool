@@ -422,3 +422,42 @@ fn marks_changed_updates_the_rows_and_the_file_progress() {
         review_core::projection::RowMarkState::NoParts
     );
 }
+
+#[test]
+fn the_cursor_does_not_stay_under_the_pinned_file_header() {
+    // arrange
+    let (app, _, _) = press(
+        focused_on_diff(),
+        [
+            char_key('j'),
+            char_key('j'),
+            char_key('j'),
+            wheel_down_over_diff(),
+        ],
+    );
+    let cursor = app.view.as_ref().expect("view").cursor;
+    let expected_scroll = cursor - 1;
+
+    // act
+    let (app, _, _) = press(app, [char_key('j'), char_key('k')]);
+
+    // assert
+    let view = app.view.expect("view");
+    assert_eq!(view.cursor, cursor);
+    assert_eq!(view.scroll, expected_scroll);
+}
+
+#[test]
+fn clicking_the_pinned_file_header_jumps_to_that_file() {
+    // arrange
+    let (app, _, _) = press(app_with_view(), [wheel_down_over_diff()]);
+    let expected_line = 0;
+
+    // act
+    let (app, _, _) = press(app, [left_click(DIFF_COLUMN, DIFF_TOP_ROW)]);
+
+    // assert
+    let view = app.view.expect("view");
+    assert_eq!(view.cursor, expected_line);
+    assert_eq!(view.scroll, expected_line);
+}

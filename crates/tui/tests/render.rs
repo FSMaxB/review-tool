@@ -32,6 +32,18 @@ fn the_unified_diff_shows_marks_numbers_and_signs() {
 }
 
 #[test]
+fn a_file_header_scrolled_out_of_view_is_pinned_to_the_top() {
+    // arrange
+    let (app, _, _) = press(app_with_view(), [wheel_down_over_diff()]);
+
+    // act
+    let screen = render(&app);
+
+    // assert
+    insta::assert_snapshot!(screen);
+}
+
+#[test]
 fn the_side_by_side_diff_pairs_removed_and_added_rows() {
     // arrange
     let (app, _, _) = press(app_with_view(), [key(KeyCode::Enter), char_key('s')]);

@@ -1,0 +1,34 @@
+---
+source: crates/tui/tests/render.rs
+expression: screen
+---
+┌ Commits ───────────────────┐┌ Diff (unified) ────────────────────────────────────────────────────┐
+│▌◐ topxxxxx fix the parser r││── src/parser.rs  M  ◐ 2/3 ─────────────────────────────────────────│
+│ ✓ middlexx add tests       ││✓        11 +     let tokens = lex_all(input);                      │
+│ ○ bottomxx new lexer new   ││         12 +     let tokens = tokens.collect();                    │
+│                            ││    12   13       build(tokens)                                     │
+│                            ││                                                                    │
+│                            ││── assets/logo.png  A  ○ 0/1 ───────────────────────────────────────│
+│                            ││  binary file changed                                               │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+└────────────────────────────┘│                                                                    │
+┌ Files ─────────────────────┐│                                                                    │
+│M src/parser.rs ◐ *         ││                                                                    │
+│A assets/logo.png ○         ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+└────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+ trunk()..@ · 3 commits · range topxxxxx   ? help

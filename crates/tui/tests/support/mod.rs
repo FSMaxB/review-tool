@@ -3,7 +3,9 @@
     reason = "each test binary uses a different part of the fixtures"
 )]
 
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
@@ -212,6 +214,29 @@ pub fn key(code: KeyCode) -> Event {
 
 pub fn char_key(character: char) -> Event {
     key(KeyCode::Char(character))
+}
+
+pub fn mouse(kind: MouseEventKind, column: u16, row: u16) -> Event {
+    Event::Mouse(MouseEvent {
+        kind,
+        column,
+        row,
+        modifiers: KeyModifiers::NONE,
+    })
+}
+
+/// A column inside the diff pane, right of the left column.
+pub const DIFF_COLUMN: u16 = 50;
+
+/// The first content row of the diff pane, below its border.
+pub const DIFF_TOP_ROW: u16 = 1;
+
+pub fn wheel_down_over_diff() -> Event {
+    mouse(MouseEventKind::ScrollDown, DIFF_COLUMN, DIFF_TOP_ROW + 5)
+}
+
+pub fn left_click(column: u16, row: u16) -> Event {
+    mouse(MouseEventKind::Down(MouseButton::Left), column, row)
 }
 
 /// Presses the keys in order and collects the requests they produce.
