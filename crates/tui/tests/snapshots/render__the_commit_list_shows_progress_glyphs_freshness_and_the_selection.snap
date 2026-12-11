@@ -18,10 +18,10 @@ expression: screen
 │                            ││                                                                    │
 └────────────────────────────┘│                                                                    │
 ┌ Files ─────────────────────┐│                                                                    │
-│M src/parser.rs ◐ *         ││                                                                    │
-│A assets/logo.png ○         ││                                                                    │
-│                            ││                                                                    │
-│                            ││                                                                    │
+│▾ src/                      ││                                                                    │
+│  M parser.rs ◐ *           ││                                                                    │
+│▾ assets/                   ││                                                                    │
+│  A logo.png ○              ││                                                                    │
 │                            ││                                                                    │
 │                            ││                                                                    │
 │                            ││                                                                    │

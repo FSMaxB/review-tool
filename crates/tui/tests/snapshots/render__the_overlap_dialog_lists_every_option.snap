@@ -18,10 +18,10 @@ expression: screen
 │              │▶ attach and add this revset                                        │              │
 └──────────────│Review of @- | main..feature                                        │              │
 ┌ Files ───────│  attach as-is                                                      │              │
-│M src/parser.r│  attach and add this revset                                        │              │
-│A assets/logo.│                                                                    │              │
-│              │  start a new review                                                │              │
-│              │                                                                    │              │
+│▾ src/        │  attach and add this revset                                        │              │
+│  M parser.rs │                                                                    │              │
+│▾ assets/     │  start a new review                                                │              │
+│  A logo.png ○│                                                                    │              │
 │              │j/k move · Enter choose · ? help · q quit                           │              │
 │              └────────────────────────────────────────────────────────────────────┘              │
 │                            ││                                                                    │

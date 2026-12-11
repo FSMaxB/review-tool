@@ -4,6 +4,7 @@ pub mod dialog;
 pub mod diff_lines;
 pub mod diff_pane;
 pub mod file_pane;
+pub mod file_tree;
 pub mod help;
 pub mod layout;
 pub mod run;

@@ -13,21 +13,21 @@ expression: screen
 │                  │J K             extend the commit range down / up (linear on│                  │
 │                  │Esc             collapse the range / leave visual mode      │──────────────────│
 │                  │a               select the whole review                     │                  │
-│                  │Enter           focus the diff                              │                  │
+│                  │Enter           focus the diff / open or close a directory  │                  │
+│                  │h l ← →         close / open a directory in the file list   │                  │
 │                  │s               toggle unified / side-by-side               │                  │
-│                  │Ctrl-d Ctrl-u   half page down / up                         │                  │
-└──────────────────│g G             top / bottom of the diff                    │                  │
-┌ Files ───────────│{ }             previous / next file                        │                  │
-│M src/parser.rs ◐ │[ ]             previous / next hunk                        │                  │
-│A assets/logo.png │n N             next / previous hunk with unreviewed rows   │                  │
-│                  │r               mark or unmark the hunk (or the visual selec│                  │
+└──────────────────│Ctrl-d Ctrl-u   half page down / up                         │                  │
+┌ Files ───────────│g G             top / bottom of the diff                    │                  │
+│▾ src/            │{ }             previous / next file                        │                  │
+│  M parser.rs ◐ * │[ ]             previous / next hunk                        │                  │
+│▾ assets/         │n N             next / previous hunk with unreviewed rows   │                  │
+│  A logo.png ○    │r               mark or unmark the hunk (or the visual selec│                  │
 │                  │R               mark or unmark the file                     │                  │
 │                  │v V             visual line selection; drag with the mouse t│                  │
 │                  │q               quit                                        │                  │
 │                  │                                                            │                  │
 │                  │any key closes this help                                    │                  │
 │                  └────────────────────────────────────────────────────────────┘                  │
-│                            ││                                                                    │
 │                            ││                                                                    │
 │                            ││                                                                    │
 └────────────────────────────┘└────────────────────────────────────────────────────────────────────┘

@@ -1,7 +1,7 @@
 //! The interface state machine. Pure: events and updates go in, a new state
 //! and the requests for the backend come out.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
@@ -18,6 +18,7 @@ use review_core::text_diff::RowIndex;
 use crate::diff_lines::{
     DisplayLine, FileSlot, build_lines, hunk_area, hunk_needs_review, rows_area,
 };
+use crate::file_tree::{DirectoryPath, FileTree, TreeItem, TreeRow};
 use crate::layout::{Areas, inner};
 
 /// Lines a mouse wheel notch scrolls, like most terminals' line step.
@@ -60,8 +61,11 @@ pub struct ViewState {
     pub scroll: usize,
     /// The line where visual mode started.
     pub visual: Option<usize>,
-    pub file_cursor: usize,
+    /// The directory the file list cursor is on; without one it is on the file of the diff cursor.
+    directory_cursor: Option<DirectoryPath>,
     pub file_scroll: usize,
+    /// Directories the file list hides the contents of; kept across views.
+    pub collapsed: HashSet<DirectoryPath>,
     /// Where to put the cursor once the file it was on is shown again.
     restore: Option<Location>,
 }
@@ -221,6 +225,11 @@ impl App {
         } else {
             self.requested_selection.clone()
         };
+        let collapsed = self
+            .view
+            .as_ref()
+            .map(|state| state.collapsed.clone())
+            .unwrap_or_default();
         let files = files.into_iter().map(FileSlot::new).collect::<Vec<_>>();
         let lines = build_lines(&files, self.layout);
         Self {
@@ -233,8 +242,9 @@ impl App {
                 cursor: 0,
                 scroll: 0,
                 visual: None,
-                file_cursor: 0,
+                directory_cursor: None,
                 file_scroll: 0,
+                collapsed,
                 restore,
             }),
             ..self
@@ -430,30 +440,74 @@ impl App {
     }
 
     fn handle_file_key(self, key: KeyEvent) -> Step {
-        let count = self.view.as_ref().map_or(0, |state| state.files.len());
         let Some(state) = self.view.as_ref() else {
             return (self, Vec::new(), None);
         };
-        let current = state.file_cursor;
-        let target = match key.code {
-            KeyCode::Char('j') | KeyCode::Down => Some((current + 1).min(count.saturating_sub(1))),
-            KeyCode::Char('k') | KeyCode::Up => Some(current.saturating_sub(1)),
-            _ => None,
+        let rows = state.tree_rows();
+        let Some(current) = state.tree_cursor_row(&rows) else {
+            return (self, Vec::new(), None);
         };
-        if let Some(file) = target {
-            return (self.jump_to_file(file), Vec::new(), None);
+        let TreeRow { item, depth, .. } = rows[current].clone();
+        let is_collapsed = |path: &DirectoryPath| state.collapsed.contains(path);
+        let app = match (key.code, item) {
+            (KeyCode::Char('j') | KeyCode::Down, _) => match rows.get(current + 1) {
+                Some(next) => self.place_tree_cursor(next.item.clone()),
+                None => self,
+            },
+            (KeyCode::Char('k') | KeyCode::Up, _) => match current.checked_sub(1) {
+                Some(previous) => self.place_tree_cursor(rows[previous].item.clone()),
+                None => self,
+            },
+            (KeyCode::Enter, TreeItem::Directory(path)) => self.toggle_directory(path),
+            (KeyCode::Enter, TreeItem::File(_)) => Self {
+                focus: Pane::Diff,
+                ..self
+            },
+            (KeyCode::Char('l') | KeyCode::Right, TreeItem::Directory(path))
+                if is_collapsed(&path) =>
+            {
+                self.toggle_directory(path)
+            }
+            (KeyCode::Char('h') | KeyCode::Left, TreeItem::Directory(path))
+                if !is_collapsed(&path) =>
+            {
+                self.toggle_directory(path)
+            }
+            (KeyCode::Char('h') | KeyCode::Left, _) => {
+                let parent = rows[..current].iter().rfind(|row| row.depth < depth);
+                match parent {
+                    Some(parent) => self.place_tree_cursor(parent.item.clone()),
+                    None => self,
+                }
+            }
+            _ => self,
+        };
+        (app, Vec::new(), None)
+    }
+
+    /// Puts the file list cursor on a row; on a file the diff jumps there too.
+    fn place_tree_cursor(self, item: TreeItem) -> Self {
+        match item {
+            TreeItem::File(file) => self.jump_to_file(file),
+            TreeItem::Directory(path) => self.with_view(|state, _| ViewState {
+                directory_cursor: Some(path),
+                ..state
+            }),
         }
-        match key.code {
-            KeyCode::Enter => (
-                Self {
-                    focus: Pane::Diff,
-                    ..self
-                },
-                Vec::new(),
-                None,
-            ),
-            _ => (self, Vec::new(), None),
-        }
+    }
+
+    fn toggle_directory(self, path: DirectoryPath) -> Self {
+        self.with_view(|state, _| {
+            let mut collapsed = state.collapsed;
+            if !collapsed.remove(&path) {
+                collapsed.insert(path.clone());
+            }
+            ViewState {
+                collapsed,
+                directory_cursor: Some(path),
+                ..state
+            }
+        })
     }
 
     fn jump_to_file(self, file: usize) -> Self {
@@ -469,6 +523,7 @@ impl App {
                 cursor: line,
                 scroll: line,
                 visual: None,
+                directory_cursor: None,
                 ..state
             }
             .following_cursor(height)
@@ -546,6 +601,7 @@ impl App {
             };
             ViewState {
                 cursor: line,
+                directory_cursor: None,
                 ..state
             }
             .following_cursor(height)
@@ -639,7 +695,8 @@ impl App {
             self.commit_scroll = step(self.commit_scroll, self.commits.summaries().len());
         } else if areas.files.contains(position) {
             if let Some(state) = self.view.as_mut() {
-                state.file_scroll = step(state.file_scroll, state.files.len());
+                let rows = state.tree_rows().len();
+                state.file_scroll = step(state.file_scroll, rows);
             }
         } else if areas.diff.contains(position)
             && let Some(state) = self.view.as_mut()
@@ -654,19 +711,7 @@ impl App {
             return self.click_commit(areas, position, modifiers);
         }
         if areas.files.contains(position) {
-            let row = usize::from(position.y.saturating_sub(inner(areas.files).y));
-            let Some(state) = self.view.as_ref() else {
-                return (self, Vec::new(), None);
-            };
-            let file = row + state.file_scroll;
-            if file >= state.files.len() {
-                return (self, Vec::new(), None);
-            }
-            let app = Self {
-                focus: Pane::Files,
-                ..self
-            };
-            return (app.jump_to_file(file), Vec::new(), None);
+            return (self.click_file(areas, position), Vec::new(), None);
         }
         if areas.diff.contains(position) {
             return (self.click_diff(areas, position), Vec::new(), None);
@@ -696,6 +741,24 @@ impl App {
         app.select(Selection::single(target))
     }
 
+    fn click_file(self, areas: Areas, position: Position) -> Self {
+        let row = usize::from(position.y.saturating_sub(inner(areas.files).y));
+        let Some(state) = self.view.as_ref() else {
+            return self;
+        };
+        let Some(clicked) = state.tree_rows().into_iter().nth(row + state.file_scroll) else {
+            return self;
+        };
+        let app = Self {
+            focus: Pane::Files,
+            ..self
+        };
+        match clicked.item {
+            TreeItem::File(file) => app.jump_to_file(file),
+            TreeItem::Directory(path) => app.toggle_directory(path),
+        }
+    }
+
     fn click_diff(mut self, areas: Areas, position: Position) -> Self {
         let row = usize::from(position.y.saturating_sub(inner(areas.diff).y));
         self.focus = Pane::Diff;
@@ -714,6 +777,7 @@ impl App {
         let app = self.with_view(|state, _| ViewState {
             cursor: line,
             visual: None,
+            directory_cursor: None,
             ..state
         });
         Self {
@@ -735,16 +799,22 @@ impl App {
             ViewState {
                 cursor: line,
                 visual: (line != anchor).then_some(anchor),
+                directory_cursor: None,
                 ..state
             }
             .following_cursor(height)
         })
     }
 
+    /// Changes the view, given the height of the diff, and scrolls the file list to its cursor.
     fn with_view(self, change: impl FnOnce(ViewState, usize) -> ViewState) -> Self {
-        let height = usize::from(inner(Areas::compute(self.size).diff).height);
+        let areas = Areas::compute(self.size);
+        let height = usize::from(inner(areas.diff).height);
+        let file_height = usize::from(inner(areas.files).height);
         Self {
-            view: self.view.map(|state| change(state, height)),
+            view: self
+                .view
+                .map(|state| change(state, height).following_tree_cursor(file_height)),
             ..self
         }
     }
@@ -867,17 +937,12 @@ impl ViewState {
         })
     }
 
-    /// Scrolls so the cursor is on screen and updates the file the file list marks.
+    /// Scrolls so the cursor is on screen.
     fn following_cursor(self, height: usize) -> Self {
         let cursor = self.cursor.min(self.lines.len().saturating_sub(1));
-        let file_cursor = self
-            .lines
-            .get(cursor)
-            .map_or(self.file_cursor, DisplayLine::file);
         let state = Self {
             cursor,
             scroll: scroll_to_show(self.scroll, cursor, height),
-            file_cursor,
             ..self
         };
         let cursor_is_covered = state.cursor == state.scroll && state.sticky_file().is_some();
@@ -897,6 +962,39 @@ impl ViewState {
             DisplayLine::FileHeader { .. } => None,
             line => Some(line.file()),
         }
+    }
+
+    fn following_tree_cursor(self, height: usize) -> Self {
+        let Some(row) = self.tree_cursor_row(&self.tree_rows()) else {
+            return self;
+        };
+        Self {
+            file_scroll: scroll_to_show(self.file_scroll, row, height),
+            ..self
+        }
+    }
+
+    pub fn tree_rows(&self) -> Vec<TreeRow> {
+        FileTree::new(&self.files).rows(&self.collapsed)
+    }
+
+    /// The row of `rows` the file list cursor is on; inside a collapsed
+    /// directory that is the directory.
+    pub fn tree_cursor_row(&self, rows: &[TreeRow]) -> Option<usize> {
+        let cursor = match &self.directory_cursor {
+            Some(path) => TreeItem::Directory(path.clone()),
+            None => TreeItem::File(self.lines.get(self.cursor)?.file()),
+        };
+        if let Some(row) = rows.iter().position(|row| row.item == cursor) {
+            return Some(row);
+        }
+        let path = match &cursor {
+            TreeItem::Directory(path) => path.as_str(),
+            TreeItem::File(file) => self.files.get(*file)?.entry.path.as_str(),
+        };
+        rows.iter().rposition(
+            |row| matches!(&row.item, TreeItem::Directory(directory) if directory.contains(path)),
+        )
     }
 
     fn mark_area(&self, scope: MarkScope) -> Option<(RepositoryPath, MarkArea)> {
