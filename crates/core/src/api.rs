@@ -6,6 +6,7 @@ use std::ops::Range;
 use crate::commits::{CommitList, Progress, Selection};
 use crate::ids::{CommitId, RepositoryPath, ReviewId, RevsetText};
 use crate::projection::{MarkArea, RowMarkState};
+use crate::review::ReviewState;
 use crate::text_diff::{Row, RowIndex};
 
 /// Context lines around a changed line in a hunk. Matches git's default.
@@ -77,6 +78,16 @@ pub struct ReviewSummary {
     pub id: ReviewId,
     pub scopes: Vec<RevsetText>,
     pub last_activity: jiff::Timestamp,
+}
+
+impl From<&ReviewState> for ReviewSummary {
+    fn from(review: &ReviewState) -> Self {
+        Self {
+            id: review.id,
+            scopes: review.scopes.clone(),
+            last_activity: review.last_activity,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

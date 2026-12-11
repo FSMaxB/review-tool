@@ -49,9 +49,9 @@ pub enum ContentChange<'a> {
     NonText(NonTextKind),
 }
 
-impl ContentChange<'_> {
-    pub fn as_projection(&self) -> FileChange<'_> {
-        match *self {
+impl<'a> ContentChange<'a> {
+    pub fn as_projection(self) -> FileChange<'a> {
+        match self {
             Self::Text { old, new } => FileChange::Text { old, new },
             Self::NonText(_) => FileChange::NonText,
         }
@@ -85,6 +85,16 @@ impl FileContent {
                 old: self.text(),
                 new: new.text(),
             },
+        }
+    }
+
+    /// `None` when a side is not text; an absent file is empty text.
+    /// The outer `Option` of the result tells whether the content is text at all.
+    pub fn as_optional_text(&self) -> Option<Option<&str>> {
+        match self {
+            Self::Absent => Some(None),
+            Self::Text { text, .. } => Some(Some(text)),
+            Self::NonText(_) => None,
         }
     }
 

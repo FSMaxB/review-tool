@@ -15,10 +15,14 @@ jiff.workspace = true
 jj-cli.workspace = true
 jj-frontend.workspace = true
 jj-lib.workspace = true
+notify.workspace = true
+notify-debouncer-full.workspace = true
 review-core.workspace = true
 serde_json.workspace = true
+syntect.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+two-face.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

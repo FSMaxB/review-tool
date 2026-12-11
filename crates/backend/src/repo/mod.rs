@@ -51,6 +51,13 @@ pub enum RepoCommand {
     },
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkspaceLocation {
+    pub workspace_root: PathBuf,
+    /// The repository directory (usually `.jj/repo`).
+    pub repo_path: PathBuf,
+}
+
 /// A cheap, cloneable, `Send` handle to the repository thread.
 #[derive(Clone, Debug)]
 pub struct RepoHandle {
@@ -58,21 +65,21 @@ pub struct RepoHandle {
 }
 
 impl RepoHandle {
-    /// Loads the workspace on a new thread. Also returns the workspace root.
+    /// Loads the workspace on a new thread. Also returns where it is on disk.
     pub async fn start(
         workspace_dir: PathBuf,
         user_config: UserConfig,
-    ) -> anyhow::Result<(Self, PathBuf)> {
+    ) -> anyhow::Result<(Self, WorkspaceLocation)> {
         let (commands, receiver) = mpsc::unbounded_channel();
         let (ready_sender, ready_receiver) = oneshot::channel();
         thread::Builder::new()
             .name("repo".to_owned())
             .spawn(move || run_repo_thread(workspace_dir, user_config, ready_sender, receiver))
             .context("spawning the repository thread")?;
-        let workspace_root = ready_receiver
+        let location = ready_receiver
             .await
             .context("the repository thread stopped while loading")??;
-        Ok((Self { commands }, workspace_root))
+        Ok((Self { commands }, location))
     }
 
     pub async fn evaluate(&self, scopes: Vec<RevsetText>) -> anyhow::Result<CommitList> {
@@ -130,7 +137,7 @@ impl RepoHandle {
 fn run_repo_thread(
     workspace_dir: PathBuf,
     user_config: UserConfig,
-    ready: oneshot::Sender<anyhow::Result<PathBuf>>,
+    ready: oneshot::Sender<anyhow::Result<WorkspaceLocation>>,
     commands: mpsc::UnboundedReceiver<RepoCommand>,
 ) {
     let runtime = match tokio::runtime::Builder::new_current_thread()
@@ -151,8 +158,11 @@ fn run_repo_thread(
                 return;
             }
         };
-        let workspace_root = loaded.workspace.workspace_root().to_owned();
-        if ready.send(Ok(workspace_root)).is_err() {
+        let location = WorkspaceLocation {
+            workspace_root: loaded.workspace.workspace_root().to_owned(),
+            repo_path: loaded.workspace.repo_path().to_owned(),
+        };
+        if ready.send(Ok(location)).is_err() {
             return;
         }
         serve(loaded, commands).await;
