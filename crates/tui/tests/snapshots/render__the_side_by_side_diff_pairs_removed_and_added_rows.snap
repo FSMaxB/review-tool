@@ -9,9 +9,9 @@ expression: screen
 │                            ││✓   11 -     let tokens = lex(inp│✓   11 +     let tokens = lex_all(│
 │                            ││                                 │    12 +     let tokens = tokens.c│
 │                            ││    12       build(tokens)       │    13       build(tokens)        │
+│                            ││                                                                    │
 │                            ││── assets/logo.png  A  ○ 0/1 ───────────────────────────────────────│
 │                            ││  binary file changed                                               │
-│                            ││                                                                    │
 │                            ││                                                                    │
 │                            ││                                                                    │
 │                            ││                                                                    │

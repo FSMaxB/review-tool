@@ -76,6 +76,10 @@ pub enum DisplayLine {
         left: Option<usize>,
         right: Option<usize>,
     },
+    /// An empty line after a file, so the next file header stands out.
+    Gap {
+        file: usize,
+    },
 }
 
 impl DisplayLine {
@@ -87,7 +91,8 @@ impl DisplayLine {
             | Self::NoChanges { file }
             | Self::HunkHeader { file, .. }
             | Self::Unified { file, .. }
-            | Self::Split { file, .. } => file,
+            | Self::Split { file, .. }
+            | Self::Gap { file } => file,
         }
     }
 
@@ -99,7 +104,8 @@ impl DisplayLine {
             Self::FileHeader { .. }
             | Self::Loading { .. }
             | Self::Placeholder { .. }
-            | Self::NoChanges { .. } => None,
+            | Self::NoChanges { .. }
+            | Self::Gap { .. } => None,
         }
     }
 
@@ -123,12 +129,14 @@ impl DisplayLine {
             | Self::Loading { .. }
             | Self::Placeholder { .. }
             | Self::NoChanges { .. }
-            | Self::HunkHeader { .. } => Vec::new(),
+            | Self::HunkHeader { .. }
+            | Self::Gap { .. } => Vec::new(),
         }
     }
 }
 
 pub fn build_lines(files: &[FileSlot], layout: DiffLayout) -> Vec<DisplayLine> {
+    let last_file = files.len().saturating_sub(1);
     files
         .iter()
         .enumerate()
@@ -155,7 +163,8 @@ pub fn build_lines(files: &[FileSlot], layout: DiffLayout) -> Vec<DisplayLine> {
                     })
                     .collect(),
             };
-            std::iter::once(header).chain(body)
+            let gap = (file != last_file).then_some(DisplayLine::Gap { file });
+            std::iter::once(header).chain(body).chain(gap)
         })
         .collect()
 }
@@ -373,7 +382,7 @@ mod tests {
     }
 
     #[test]
-    fn files_without_body_or_text_get_placeholders() {
+    fn files_without_body_or_text_get_placeholders_and_a_gap_after_all_but_the_last() {
         // arrange
         let pending = FileSlot {
             body: None,
@@ -390,11 +399,13 @@ mod tests {
         let expected = vec![
             DisplayLine::FileHeader { file: 0 },
             DisplayLine::Loading { file: 0 },
+            DisplayLine::Gap { file: 0 },
             DisplayLine::FileHeader { file: 1 },
             DisplayLine::Placeholder {
                 file: 1,
                 kind: NonTextKind::Binary,
             },
+            DisplayLine::Gap { file: 1 },
             DisplayLine::FileHeader { file: 2 },
             DisplayLine::NoChanges { file: 2 },
         ];

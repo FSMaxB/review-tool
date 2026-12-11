@@ -10,8 +10,8 @@ expression: screen
 │                  ┌ Keys ──────────────────────────────────────────────────────┐                  │
 │                  │Tab / Shift-Tab next / previous pane                        │                  │
 │                  │j k ↓ ↑         move (commits: select that commit)          │                  │
-│                  │J K             extend the commit range down / up (linear on│──────────────────│
-│                  │Esc             collapse the range / leave visual mode      │                  │
+│                  │J K             extend the commit range down / up (linear on│                  │
+│                  │Esc             collapse the range / leave visual mode      │──────────────────│
 │                  │a               select the whole review                     │                  │
 │                  │Enter           focus the diff                              │                  │
 │                  │s               toggle unified / side-by-side               │                  │

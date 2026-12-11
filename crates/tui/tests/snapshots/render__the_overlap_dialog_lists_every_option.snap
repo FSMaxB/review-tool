@@ -10,8 +10,8 @@ expression: screen
 │                            ││✓        11 +     let tokens = lex_all(input);                      │
 │                            ││         12 +     let tokens = tokens.collect();                    │
 │                            ││    12   13       build(tokens)                                     │
-│              ┌ Overlapping reviews ───────────────────────────────────────────────┐──────────────│
-│              │These reviews share changes with the revset you opened.             │              │
+│              ┌ Overlapping reviews ───────────────────────────────────────────────┐              │
+│              │These reviews share changes with the revset you opened.             │──────────────│
 │              │                                                                    │              │
 │              │Review of trunk()..@                                                │              │
 │              │  attach as-is                                                      │              │

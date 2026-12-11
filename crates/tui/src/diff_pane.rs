@@ -108,6 +108,9 @@ fn render_line(
             debug_assert_eq!(layout, DiffLayout::SideBySide);
             render_split(frame, area, slot, hunk, left, right, extra);
         }
+        DisplayLine::Gap { .. } => {
+            frame.render_widget(Paragraph::new("").style(extra), area);
+        }
     }
 }
 
