@@ -34,10 +34,18 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App) {
     let Some(state) = &app.view else { return };
     let content = inner(area);
     let visual = visual_range(state);
+    let sticky = state.sticky_file();
     for (offset, index) in (state.scroll..state.lines.len())
         .take(usize::from(content.height))
         .enumerate()
     {
+        let row_area = Rect::new(content.x, content.y + offset as u16, content.width, 1);
+        if offset == 0
+            && let Some(file) = sticky
+        {
+            render_file_header(frame, row_area, &state.files[file], Style::new());
+            continue;
+        }
         let line = state.lines[index];
         let mut extra = Style::new();
         if visual
@@ -49,7 +57,6 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App) {
         if index == state.cursor {
             extra = extra.patch(style::cursor());
         }
-        let row_area = Rect::new(content.x, content.y + offset as u16, content.width, 1);
         render_line(frame, row_area, state, line, extra, app.layout);
     }
 }
@@ -70,11 +77,7 @@ fn render_line(
 ) {
     let slot = &state.files[line.file()];
     match line {
-        DisplayLine::FileHeader { .. } => {
-            let text = file_header(slot, usize::from(area.width));
-            let header_style = Style::new().fg(style::ACCENT).add_modifier(Modifier::BOLD);
-            frame.render_widget(Paragraph::new(text).style(header_style.patch(extra)), area);
-        }
+        DisplayLine::FileHeader { .. } => render_file_header(frame, area, slot, extra),
         DisplayLine::Loading { .. } => {
             frame.render_widget(
                 Paragraph::new("  loading…").style(style::dim().patch(extra)),
@@ -112,6 +115,12 @@ fn render_line(
             frame.render_widget(Paragraph::new("").style(extra), area);
         }
     }
+}
+
+fn render_file_header(frame: &mut Frame, area: Rect, slot: &FileSlot, extra: Style) {
+    let text = file_header(slot, usize::from(area.width));
+    let header_style = Style::new().fg(style::ACCENT).add_modifier(Modifier::BOLD);
+    frame.render_widget(Paragraph::new(text).style(header_style.patch(extra)), area);
 }
 
 fn file_header(slot: &FileSlot, width: usize) -> String {

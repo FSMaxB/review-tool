@@ -702,6 +702,11 @@ impl App {
         let Some(state) = self.view.as_ref() else {
             return self;
         };
+        if row == 0
+            && let Some(file) = state.sticky_file()
+        {
+            return self.jump_to_file(file);
+        }
         let line = row + state.scroll;
         if line >= state.lines.len() {
             return self;
@@ -869,11 +874,28 @@ impl ViewState {
             .lines
             .get(cursor)
             .map_or(self.file_cursor, DisplayLine::file);
-        Self {
+        let state = Self {
             cursor,
             scroll: scroll_to_show(self.scroll, cursor, height),
             file_cursor,
             ..self
+        };
+        let cursor_is_covered = state.cursor == state.scroll && state.sticky_file().is_some();
+        if !cursor_is_covered || height < 2 {
+            return state;
+        }
+        Self {
+            scroll: cursor.saturating_sub(1),
+            ..state
+        }
+    }
+
+    /// The file whose header is pinned over the top line of the pane, because
+    /// its own header scrolled out of view.
+    pub fn sticky_file(&self) -> Option<usize> {
+        match self.lines.get(self.scroll)? {
+            DisplayLine::FileHeader { .. } => None,
+            line => Some(line.file()),
         }
     }
 
