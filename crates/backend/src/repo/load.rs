@@ -115,6 +115,31 @@ impl LoadedRepo {
     }
 }
 
+/// What `LoadedRepo::reload` found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReloadOutcome {
+    Unchanged,
+    Changed,
+    /// Several operation heads; the one with the latest end time is loaded.
+    ChangedDivergent,
+}
+
+impl LoadedRepo {
+    /// Moves to the repository's current operation, if it changed.
+    pub async fn reload(&mut self) -> anyhow::Result<ReloadOutcome> {
+        let CurrentOperation { operation, heads } =
+            CurrentOperation::read(self.workspace.repo_loader()).await?;
+        if operation.id() == self.repo.operation().id() {
+            return Ok(ReloadOutcome::Unchanged);
+        }
+        self.repo = self.repo.reload_at(&operation).await?;
+        Ok(match heads {
+            OperationHeads::Single => ReloadOutcome::Changed,
+            OperationHeads::Divergent => ReloadOutcome::ChangedDivergent,
+        })
+    }
+}
+
 impl CurrentOperation {
     /// Reads the operation heads without merging them: loading at head would
     /// write a merge operation, and the tool never writes.
