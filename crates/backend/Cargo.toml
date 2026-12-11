@@ -7,3 +7,12 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+anyhow.workspace = true
+futures-util.workspace = true
+jj-cli.workspace = true
+jj-frontend.workspace = true
+jj-lib.workspace = true
+tokio.workspace = true
+tracing.workspace = true
