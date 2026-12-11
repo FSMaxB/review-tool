@@ -8,6 +8,12 @@ use review_core::text_diff::RowIndex;
 use review_tui::app::{App, Exit, Pane};
 use support::*;
 
+fn focused_on_files() -> App {
+    let (app, _, _) = press(app_with_view(), [key(KeyCode::Tab)]);
+    assert_eq!(app.focus, Pane::Files);
+    app
+}
+
 fn focused_on_diff() -> App {
     let (app, _, _) = press(app_with_view(), [key(KeyCode::Enter)]);
     assert_eq!(app.focus, Pane::Diff);
@@ -460,4 +466,57 @@ fn clicking_the_pinned_file_header_jumps_to_that_file() {
     let view = app.view.expect("view");
     assert_eq!(view.cursor, expected_line);
     assert_eq!(view.scroll, expected_line);
+}
+
+#[test]
+fn enter_on_a_directory_hides_its_files_and_keeps_the_cursor_on_it() {
+    // arrange
+    let (app, _, _) = press(focused_on_files(), [char_key('k')]);
+    let expected_labels = ["src", "assets", "logo.png"];
+
+    // act
+    let (app, _, _) = press(app, [key(KeyCode::Enter)]);
+
+    // assert
+    let view = app.view.expect("view");
+    let rows = view.tree_rows();
+    let labels = rows
+        .iter()
+        .map(|row| row.label.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(labels, expected_labels);
+    assert_eq!(view.tree_cursor_row(&rows), Some(0));
+}
+
+#[test]
+fn moving_through_the_tree_onto_a_file_jumps_the_diff_to_it() {
+    // arrange
+    let app = focused_on_files();
+    let expected_line = app
+        .view
+        .as_ref()
+        .expect("view")
+        .lines
+        .iter()
+        .position(|line| *line == review_tui::diff_lines::DisplayLine::FileHeader { file: 1 });
+
+    // act
+    let (app, _, _) = press(app, [char_key('j'), char_key('j')]);
+
+    // assert
+    let view = app.view.expect("view");
+    assert_eq!(Some(view.cursor), expected_line);
+}
+
+#[test]
+fn h_on_a_file_moves_the_tree_cursor_to_its_directory() {
+    // arrange
+    let app = focused_on_files();
+
+    // act
+    let (app, _, _) = press(app, [char_key('h')]);
+
+    // assert
+    let view = app.view.expect("view");
+    assert_eq!(view.tree_cursor_row(&view.tree_rows()), Some(0));
 }

@@ -56,6 +56,21 @@ fn the_side_by_side_diff_pairs_removed_and_added_rows() {
 }
 
 #[test]
+fn a_collapsed_directory_shows_a_closed_arrow_and_hides_its_files() {
+    // arrange
+    let (app, _, _) = press(
+        app_with_view(),
+        [key(KeyCode::Tab), char_key('k'), key(KeyCode::Enter)],
+    );
+
+    // act
+    let screen = render(&app);
+
+    // assert
+    insta::assert_snapshot!(screen);
+}
+
+#[test]
 fn the_overlap_dialog_lists_every_option() {
     // arrange
     let app = app_with_view().handle_update(Update::OverlapFound(vec![
