@@ -44,7 +44,7 @@ pub fn render(frame: &mut Frame, area: Rect, dialog: &OverlapDialog) {
     lines.push(option_line("start a new review", option == dialog.selected));
     lines.push(Line::raw(""));
     lines.push(Line::styled(
-        "j/k move · Enter choose · q quit",
+        "j/k move · Enter choose · ? help · q quit",
         style::dim(),
     ));
 

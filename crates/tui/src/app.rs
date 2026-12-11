@@ -291,21 +291,21 @@ impl App {
                 None,
             );
         }
+        if key.code == KeyCode::Char('?') {
+            return (
+                Self {
+                    help_open: true,
+                    ..self
+                },
+                Vec::new(),
+                None,
+            );
+        }
         if self.dialog.is_some() {
             return self.handle_dialog_key(key);
         }
         match key.code {
             KeyCode::Char('q') => return (self, Vec::new(), Some(Exit::Quit)),
-            KeyCode::Char('?') => {
-                return (
-                    Self {
-                        help_open: true,
-                        ..self
-                    },
-                    Vec::new(),
-                    None,
-                );
-            }
             KeyCode::Tab => return (self.cycle_focus(Direction::Down), Vec::new(), None),
             KeyCode::BackTab => return (self.cycle_focus(Direction::Up), Vec::new(), None),
             KeyCode::Char('s') => return (self.toggle_layout(), Vec::new(), None),

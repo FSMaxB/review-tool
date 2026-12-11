@@ -272,6 +272,23 @@ fn choosing_a_review_closes_the_dialog() {
 }
 
 #[test]
+fn question_mark_opens_the_help_even_with_the_dialog_open() {
+    // arrange
+    let app = App::new(
+        ratatui::layout::Rect::new(0, 0, WIDTH, HEIGHT),
+        String::new(),
+    )
+    .handle_update(Update::OverlapFound(vec![overlap_summary(&["@-"])]));
+
+    // act
+    let (app, requests, _) = press(app, [char_key('?')]);
+
+    // assert
+    assert!(app.help_open);
+    assert!(requests.is_empty());
+}
+
+#[test]
 fn q_quits_even_with_the_dialog_open() {
     // arrange
     let app = App::new(

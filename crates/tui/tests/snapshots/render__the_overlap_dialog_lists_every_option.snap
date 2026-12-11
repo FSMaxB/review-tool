@@ -22,7 +22,7 @@ expression: screen
 │A assets/logo.│                                                                    │              │
 │              │  start a new review                                                │              │
 │              │                                                                    │              │
-│              │j/k move · Enter choose · q quit                                    │              │
+│              │j/k move · Enter choose · ? help · q quit                           │              │
 │              └────────────────────────────────────────────────────────────────────┘              │
 │                            ││                                                                    │
 │                            ││                                                                    │
