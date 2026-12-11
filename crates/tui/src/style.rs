@@ -4,7 +4,7 @@ use review_core::commits::Progress;
 pub const ADDED_BACKGROUND: Color = Color::Rgb(0x1f, 0x3a, 0x24);
 pub const REMOVED_BACKGROUND: Color = Color::Rgb(0x3f, 0x1f, 0x22);
 pub const VISUAL_BACKGROUND: Color = Color::Rgb(0x2a, 0x3a, 0x5a);
-pub const SELECTED_RANGE_BACKGROUND: Color = Color::Rgb(0x32, 0x30, 0x2f);
+pub const SELECTED_RANGE_BACKGROUND: Color = Color::Rgb(0x50, 0x49, 0x45);
 pub const ACCENT: Color = Color::Rgb(0x83, 0xa5, 0x98);
 pub const DIM: Color = Color::Rgb(0x92, 0x83, 0x74);
 pub const WARNING: Color = Color::Rgb(0xfa, 0xbd, 0x2f);

@@ -12,6 +12,10 @@ use crate::style;
 /// How many characters of the change id are shown, like `jj log`.
 const CHANGE_ID_LENGTH: usize = 8;
 
+/// Marks every commit the diff shows, so a range stays visible even where the
+/// background tint is hard to tell apart from the terminal background.
+const SELECTED_MARKER: &str = "▌";
+
 pub fn render(frame: &mut Frame, area: Rect, app: &App) {
     let block = Block::new()
         .borders(Borders::ALL)
@@ -43,7 +47,14 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App) {
         } else {
             &summary.summary
         };
+        let is_selected = selected.as_ref().is_some_and(|rows| rows.contains(&index));
+        let marker = if is_selected {
+            Span::styled(SELECTED_MARKER, Style::new().fg(style::ACCENT))
+        } else {
+            Span::raw(" ")
+        };
         let line = Line::from(vec![
+            marker,
             Span::styled(
                 progress_glyph_text(progress),
                 style::progress_style(progress),
@@ -54,7 +65,7 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App) {
             Span::styled(tag, tag_style),
         ]);
         let mut row_style = Style::new();
-        if selected.as_ref().is_some_and(|rows| rows.contains(&index)) {
+        if is_selected {
             row_style = row_style.bg(style::SELECTED_RANGE_BACKGROUND);
         }
         if Some(index) == cursor {

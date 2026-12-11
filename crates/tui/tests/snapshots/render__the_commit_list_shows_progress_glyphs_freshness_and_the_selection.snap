@@ -3,9 +3,9 @@ source: crates/tui/tests/render.rs
 expression: screen
 ---
 ┌ Commits ───────────────────┐┌ Diff (unified) ────────────────────────────────────────────────────┐
-│◐ topxxxxx fix the parser re││── src/parser.rs  M  ◐ 2/3 ─────────────────────────────────────────│
-│✓ middlexx add tests        ││@@ -10,3 +10,4 @@                                                   │
-│○ bottomxx new lexer new    ││    10   10   fn parse(input: &str) -> Tree {                       │
+│▌◐ topxxxxx fix the parser r││── src/parser.rs  M  ◐ 2/3 ─────────────────────────────────────────│
+│▌✓ middlexx add tests       ││@@ -10,3 +10,4 @@                                                   │
+│ ○ bottomxx new lexer new   ││    10   10   fn parse(input: &str) -> Tree {                       │
 │                            ││✓   11      -     let tokens = lex(input);                          │
 │                            ││✓        11 +     let tokens = lex_all(input);                      │
 │                            ││         12 +     let tokens = tokens.collect();                    │
