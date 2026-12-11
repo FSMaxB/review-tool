@@ -57,6 +57,11 @@ impl VersionId {
         let Self::JjCommit { change, .. } = self;
         change
     }
+
+    pub fn commit(&self) -> &CommitId {
+        let Self::JjCommit { commit, .. } = self;
+        commit
+    }
 }
 
 /// The unit a mark is stored for.
