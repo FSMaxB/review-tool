@@ -1,0 +1,34 @@
+---
+source: crates/tui/tests/render.rs
+expression: screen
+---
+┌ Commits ───────────────────┐┌ Diff (unified) ────────────────────────────────────────────────────┐
+│◐ topxxxxx fix the parser re││── src/parser.rs  M  ◐ 2/3 ─────────────────────────────────────────│
+│✓ middlexx add tests        ││@@ -10,3 +10,4 @@                                                   │
+│○ bottomxx new lexer new    ││    10   10   fn parse(input: &str) -> Tree {                       │
+│                            ││✓   11      -     let tokens = lex(input);                          │
+│                  ┌ Keys ──────────────────────────────────────────────────────┐                  │
+│                  │Tab / Shift-Tab next / previous pane                        │                  │
+│                  │j k ↓ ↑         move (commits: select that commit)          │                  │
+│                  │J K             extend the commit range down / up (linear on│──────────────────│
+│                  │Esc             collapse the range / leave visual mode      │                  │
+│                  │a               select the whole review                     │                  │
+│                  │Enter           focus the diff                              │                  │
+│                  │s               toggle unified / side-by-side               │                  │
+│                  │Ctrl-d Ctrl-u   half page down / up                         │                  │
+└──────────────────│g G             top / bottom of the diff                    │                  │
+┌ Files ───────────│{ }             previous / next file                        │                  │
+│M src/parser.rs ◐ │[ ]             previous / next hunk                        │                  │
+│A assets/logo.png │n N             next / previous hunk with unreviewed rows   │                  │
+│                  │r               mark or unmark the hunk (or the visual selec│                  │
+│                  │R               mark or unmark the file                     │                  │
+│                  │v V             visual line selection; drag with the mouse t│                  │
+│                  │q               quit                                        │                  │
+│                  │                                                            │                  │
+│                  │any key closes this help                                    │                  │
+│                  └────────────────────────────────────────────────────────────┘                  │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+└────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+ trunk()..@ · 3 commits · range topxxxxx   ? help

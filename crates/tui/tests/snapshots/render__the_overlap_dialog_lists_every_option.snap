@@ -1,0 +1,34 @@
+---
+source: crates/tui/tests/render.rs
+expression: screen
+---
+┌ Commits ───────────────────┐┌ Diff (unified) ────────────────────────────────────────────────────┐
+│◐ topxxxxx fix the parser re││── src/parser.rs  M  ◐ 2/3 ─────────────────────────────────────────│
+│✓ middlexx add tests        ││@@ -10,3 +10,4 @@                                                   │
+│○ bottomxx new lexer new    ││    10   10   fn parse(input: &str) -> Tree {                       │
+│                            ││✓   11      -     let tokens = lex(input);                          │
+│                            ││✓        11 +     let tokens = lex_all(input);                      │
+│                            ││         12 +     let tokens = tokens.collect();                    │
+│                            ││    12   13       build(tokens)                                     │
+│              ┌ Overlapping reviews ───────────────────────────────────────────────┐──────────────│
+│              │These reviews share changes with the revset you opened.             │              │
+│              │                                                                    │              │
+│              │Review of trunk()..@                                                │              │
+│              │  attach as-is                                                      │              │
+│              │▶ attach and add this revset                                        │              │
+└──────────────│Review of @- | main..feature                                        │              │
+┌ Files ───────│  attach as-is                                                      │              │
+│M src/parser.r│  attach and add this revset                                        │              │
+│A assets/logo.│                                                                    │              │
+│              │  start a new review                                                │              │
+│              │                                                                    │              │
+│              │j/k move · Enter choose · q quit                                    │              │
+│              └────────────────────────────────────────────────────────────────────┘              │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+│                            ││                                                                    │
+└────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+ trunk()..@ · 3 commits · range topxxxxx   ? help
