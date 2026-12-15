@@ -43,7 +43,3 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 dbg_macro = "warn"
-
-[profile.release]
-# Keeps profiles readable without the size of full debug info.
-debug = "line-tables-only"
